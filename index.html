@@ -1,209 +1,297 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Đọc epub offline</title>
-<meta name="theme-color" content="#1f6f6b">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<style>
-:root{--bg:#fafaf8;--fg:#1d2321;--mu:#68716d;--bd:#dfe3e0;--ac:#1f6f6b;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#141817;--fg:#e4e8e6;--mu:#939c98;--bd:#2a312f;--ac:#5fb8b1;color-scheme:dark}}
-:root[data-t=light]{--bg:#fafaf8;--fg:#1d2321;--mu:#68716d;--bd:#dfe3e0;--ac:#1f6f6b;color-scheme:light}
-:root[data-t=sepia]{--bg:#efe6d2;--fg:#3a3022;--mu:#7a6d58;--bd:#d9ccb0;--ac:#1f6f6b;color-scheme:light}
-:root[data-t=dark]{--bg:#141817;--fg:#e4e8e6;--mu:#939c98;--bd:#2a312f;--ac:#5fb8b1;color-scheme:dark}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;background:none;border:1px solid var(--bd);border-radius:10px;padding:9px 13px}
-button:focus-visible,.fab:focus-within{outline:2px solid var(--ac);outline-offset:2px}
-ul{list-style:none;margin:0;padding:0}
-#lib{max-width:40rem;margin:0 auto;padding:22px 16px 110px}
-#lib h1{font:600 26px/1.2 Georgia,"Noto Serif",serif;margin:0 0 6px}
-#lib p{color:var(--mu);margin:0 0 18px}
-#list li{display:flex;gap:8px;margin-bottom:10px}
-.bk{flex:1;text-align:left;padding:14px;font-family:Georgia,"Noto Serif",serif;font-size:17px}
-.fab{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ac);color:var(--bg);padding:14px 24px;border-radius:999px;font-weight:600}
-#rd{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
-.bar{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:54px;border-bottom:1px solid var(--bd)}
-.bar.bot{border-bottom:0;border-top:1px solid var(--bd)}
-.bar span{flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mu)}
-#c{flex:1;overflow-y:auto}
-#page{max-width:42rem;margin:0 auto;padding:16px 18px 48px;line-height:1.75;overflow-wrap:break-word}
-#page p{margin:.75em 0}
-#page img{max-width:100%;height:auto;display:block;margin:12px auto}
-#page a{color:var(--ac)}
-.sheet{position:absolute;left:0;right:0;top:54px;bottom:0;background:var(--bg);overflow:auto;padding:8px 14px}
-.sheet.small{bottom:auto;border-bottom:1px solid var(--bd);padding:12px 14px}
-.sheet li button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--bd);border-radius:0;padding:14px 6px}
-.sheet li button.on{color:var(--ac);font-weight:600}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
-.row b{width:5.5rem;font-weight:500;color:var(--mu)}
-</style></head><body>
-<main id="lib">
-  <h1>Thư viện</h1>
-  <p>Truyện lưu ngay trong máy, đọc không cần mạng.</p>
-  <ul id="list"></ul>
-  <p id="empty" hidden>Chưa có truyện nào. Bấm “Thêm file epub” và chọn file .epub trong máy.</p>
-  <label class="fab">Thêm file epub<input id="file" type="file" multiple hidden></label>
-</main>
-<section id="rd" hidden>
-  <div class="bar"><button id="back">Thư viện</button><span id="ttl"></span><button id="tocb">Mục lục</button><button id="setb">Aa</button></div>
-  <div id="c"><article id="page"></article></div>
-  <div class="bar bot"><button id="prev">Chương trước</button><span id="pos"></span><button id="next">Chương sau</button></div>
-  <div id="toc" class="sheet" hidden><ul id="tl"></ul></div>
-  <div id="set" class="sheet small" hidden>
-    <div class="row"><b>Cỡ chữ</b><button id="fm">A−</button><button id="fp">A+</button></div>
-    <div class="row"><b>Nền</b><button data-th="auto">Tự động</button><button data-th="light">Sáng</button><button data-th="sepia">Vàng</button><button data-th="dark">Tối</button></div>
-    <div class="row"><b>Kiểu chữ</b><button id="sf">Có chân</button><button id="ns">Không chân</button></div>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EPUB Workspace & Reader (Cloud Sync)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            oled: '#000000',
+            surface: '#0f1115',
+            card: '#161920',
+            border: '#252a34',
+            accent: '#6366f1',
+            accentHover: '#4f46e5',
+          },
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'sans-serif'],
+            serif: ['"Lora"', 'serif'],
+            merri: ['"Merriweather"', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { background-color: #000000; color: #e5e7eb; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2d3340; border-radius: 99px; }
+    .reader-content p { margin-bottom: 1.15em; text-align: justify; }
+    .reader-content h1, .reader-content h2, .reader-content h3 { font-weight: 700; margin: 1.2em 0 0.6em; text-align: left; }
+    .reader-content img { max-width: 100%; height: auto; border-radius: 8px; margin: 1em auto; display: block; }
+    .spoiler-blur { filter: blur(5px); transition: filter 0.2s ease; cursor: pointer; background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; }
+    .spoiler-blur.revealed { filter: none; background: transparent; padding: 0; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200 pb-20">
+
+  <!-- TOP HEADER -->
+  <header id="main-header" class="sticky top-0 z-30 bg-oled/90 backdrop-blur-md border-b border-border px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/20">E</div>
+      <div>
+        <h1 class="text-sm font-bold tracking-tight text-white leading-none">EPUB Workspace</h1>
+        <div class="flex items-center gap-1.5 mt-1">
+          <span id="storage-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400 font-medium">Local Offline</span>
+          <span id="role-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-medium">Reader</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="openModal('auth-modal')" id="user-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-card border border-border text-xs font-medium text-gray-200 active:scale-95 transition">
+        <span id="auth-dot" class="w-2 h-2 rounded-full bg-gray-500"></span>
+        <span id="header-username">Khách</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: LIBRARY -->
+  <main id="view-library" class="p-4 max-w-2xl mx-auto space-y-4">
+    <!-- Upload Bar (Admin Only) -->
+    <div id="admin-upload-box" class="hidden bg-card border border-dashed border-indigo-500/50 rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <p class="text-sm font-semibold text-white">Đăng truyện EPUB mới (Admin)</p>
+        <p class="text-xs text-gray-400">Tự động tách chương & đồng bộ lên Cloud cho mọi độc giả</p>
+      </div>
+      <label class="shrink-0 cursor-pointer bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-md shadow-indigo-600/20">
+        + Chọn .EPUB
+        <input type="file" id="epub-input" accept=".epub,application/epub+zip" class="hidden" onchange="handleEpubUpload(event)" />
+      </label>
+    </div>
+
+    <!-- Search & Actions in Library -->
+    <div class="flex items-center gap-2">
+      <div class="relative flex-1">
+        <input type="text" id="lib-search" oninput="renderLibrary()" placeholder="Tìm tên truyện, tác giả..." class="w-full bg-card border border-border rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500" />
+        <svg class="w-4 h-4 text-gray-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      </div>
+      <button onclick="syncFromCloud(true)" id="btn-sync-now" class="hidden px-3 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-xs text-emerald-300 font-medium active:scale-95 transition shrink-0">
+        ↻ Đồng bộ
+      </button>
+      <button onclick="loadSampleNovel()" class="px-3 py-2 rounded-xl bg-card border border-border text-xs text-gray-300 hover:text-white active:scale-95 transition shrink-0">
+        + Mẫu
+      </button>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="upload-loader" class="hidden bg-card border border-border rounded-xl p-3 flex items-center gap-3 text-xs text-indigo-300">
+      <div class="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+      <span id="upload-status">Đang xử lý dữ liệu...</span>
+    </div>
+
+    <!-- Novel List -->
+    <div id="library-grid" class="grid grid-cols-1 gap-3"></div>
+  </main>
+
+  <!-- VIEW 2: READER -->
+  <section id="view-reader" class="hidden fixed inset-0 z-40 bg-oled flex flex-col">
+    <!-- Reader Top Bar -->
+    <div id="reader-topbar" class="bg-surface/95 backdrop-blur border-b border-border px-3 py-2.5 flex items-center justify-between gap-2 transition-transform duration-200">
+      <button onclick="closeReader()" class="p-2 rounded-lg hover:bg-card text-gray-300 active:scale-95">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+      <div class="flex-1 min-w-0 text-center">
+        <p id="reader-novel-title" class="text-xs font-semibold text-white truncate">Tên truyện</p>
+        <p id="reader-chapter-title" class="text-[11px] text-gray-400 truncate">Chương 1</p>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="toggleBookmarkCurrent()" id="btn-bookmark" class="p-2 rounded-lg hover:bg-card text-gray-400 active:scale-95" title="Đánh dấu chương">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+        </button>
+        <button onclick="openDrawer('search-drawer')" class="p-2 rounded-lg hover:bg-card text-gray-300 active:scale-95" title="Tìm trong truyện">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Progress Bar Thin -->
+    <div class="w-full h-0.5 bg-gray-900">
+      <div id="reader-progress-bar" class="h-full bg-indigo-500 transition-all duration-150" style="width: 0%"></div>
+    </div>
+
+    <!-- Reader Scroll Area -->
+    <div id="reader-scroll-area" onscroll="handleReaderScroll()" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 max-w-2xl mx-auto w-full">
+      <article id="reader-body" class="reader-content font-sans text-[17px] leading-[1.8] text-gray-200 select-text"></article>
+
+      <!-- End of Chapter Interaction: Vote & Navigation -->
+      <div class="mt-10 pt-6 border-t border-border space-y-6 pb-24">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="prevChapter()" id="btn-prev-chap" class="flex-1 py-2.5 px-3 rounded-xl bg-card border border-border text-xs font-medium text-gray-300 disabled:opacity-40 active:scale-95">
+            ← Chương trước
+          </button>
+          <button onclick="voteCurrentChapter()" id="btn-vote-chap" class="py-2.5 px-4 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs font-semibold text-rose-300 flex items-center gap-1.5 active:scale-95">
+            <span>♥ Vote</span>
+            <span id="chap-vote-count" class="bg-rose-500/20 px-1.5 py-0.5 rounded text-[11px]">0</span>
+          </button>
+          <button onclick="nextChapter()" id="btn-next-chap" class="flex-1 py-2.5 px-3 rounded-xl bg-indigo-600 text-xs font-semibold text-white disabled:opacity-40 active:scale-95">
+            Chương sau →
+          </button>
+        </div>
+
+        <!-- Chapter Comments -->
+        <div class="bg-card border border-border rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-white uppercase tracking-wider">Bình luận chương (<span id="chap-cmt-count">0</span>)</h3>
+            <label class="flex items-center gap-1.5 text-[11px] text-gray-400 cursor-pointer">
+              <input type="checkbox" id="cmt-spoiler" class="rounded bg-oled border-border text-indigo-500" />
+              Ẩn Spoiler
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="cmt-input" placeholder="Viết cảm nghĩ của bạn về chương này..." class="flex-1 bg-oled border border-border rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') postComment()" />
+            <button onclick="postComment()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white active:scale-95">Gửi</button>
+          </div>
+          <div id="cmt-list" class="space-y-2.5 pt-1 max-h-80 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reader Bottom Quick Toolbar -->
+    <div class="bg-surface/95 backdrop-blur border-t border-border px-2 py-2 flex items-center justify-around text-[11px] text-gray-400">
+      <button onclick="openDrawer('toc-drawer')" class="flex flex-col items-center gap-1 p-1.5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>
+        <span>Mục lục</span>
+      </button>
+      <button onclick="openDrawer('bookmark-drawer')" class="flex flex-col items-center gap-1 p-1.5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+        <span>Dấu trang</span>
+      </button>
+      <button onclick="openDrawer('font-drawer')" class="flex flex-col items-center gap-1 p-1.5 hover:text-white">
+        <span class="text-base font-serif font-bold leading-5">Aa</span>
+        <span>Giao diện</span>
+      </button>
+      <div class="flex flex-col items-center gap-1 p-1.5 text-indigo-400 font-semibold">
+        <span id="reader-percent-label" class="text-xs leading-5">0%</span>
+        <span>Tiến độ</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: BOOKMARKS & STATS -->
+  <main id="view-bookmarks" class="hidden p-4 max-w-2xl mx-auto space-y-4">
+    <h2 class="text-base font-bold text-white">Dấu trang & Tiến độ đọc</h2>
+    <div id="global-bookmarks-list" class="space-y-2.5"></div>
+  </main>
+
+  <!-- VIEW 4: BACKUP & CLOUD CONFIG -->
+  <main id="view-backup" class="hidden p-4 max-w-2xl mx-auto space-y-4">
+    <!-- Firebase Cloud Sync Box -->
+    <div class="bg-card border border-indigo-500/40 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-white">Kết nối Cloud Firebase (Đồng bộ đa thiết bị)</h2>
+        <span id="cloud-status-pill" class="text-[10px] px-2 py-0.5 rounded bg-gray-800 text-gray-400">Chưa kết nối</span>
+      </div>
+      <p class="text-xs text-gray-400 leading-relaxed">
+        Dán <code class="text-indigo-300">firebaseConfig</code> (JSON hoặc đoạn object từ Firebase Console) để đồng bộ <strong>truyện, tài khoản, bình luận và lượt vote</strong> cho tất cả độc giả.
+      </p>
+      <textarea id="firebase-config-input" rows="6" placeholder='{"apiKey": "AIza...", "authDomain": "xxx.firebaseapp.com", "projectId": "xxx", "storageBucket": "xxx.appspot.com", "messagingSenderId": "...", "appId": "..."}' class="w-full bg-oled border border-border rounded-xl p-2.5 text-xs font-mono text-gray-200 focus:outline-none focus:border-indigo-500"></textarea>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="saveAndConnectFirebase()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white active:scale-95">Lưu & Kết nối Cloud</button>
+        <button onclick="copyShareLinkWithConfig()" class="px-3.5 py-2 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-xs font-semibold text-indigo-300 active:scale-95">Copy link mời độc giả</button>
+        <button onclick="clearFirebaseConfig()" class="px-3 py-2 rounded-xl bg-surface border border-border text-xs text-gray-400">Ngắt kết nối</button>
+      </div>
+      <details class="text-[11px] text-gray-400 pt-1">
+        <summary class="cursor-pointer text-indigo-300 font-medium">Xem hướng dẫn 4 bước bật Firebase miễn phí</summary>
+        <ol class="list-decimal pl-4 mt-2 space-y-1 text-gray-400">
+          <li>Vào <b>console.firebase.google.com</b> → Tạo Project mới (tắt Google Analytics cho nhanh).</li>
+          <li>Vào <b>Authentication</b> → Get started → Bật <b>Email/Password</b>.</li>
+          <li>Vào <b>Firestore Database</b> → Create database → Chọn chế độ <b>Test mode</b> (hoặc cấu hình Rules).</li>
+          <li>Vào <b>Project Settings</b> (bánh răng) → Thêm Web App (<code>&lt;/&gt;</code>) → Copy <code>firebaseConfig</code> dán vào ô trên.</li>
+        </ol>
+      </details>
+    </div>
+
+    <!-- JSON Backup Box -->
+    <div class="bg-card border border-border rounded-2xl p-4 space-y-3">
+      <h2 class="text-sm font-bold text-white">Sao lưu & Khôi phục cục bộ (JSON)</h2>
+      <p class="text-xs text-gray-400">Xuất toàn bộ tiến độ đọc, dấu trang và cài đặt font chữ ra file dự phòng.</p>
+      <div class="flex gap-2.5">
+        <button onclick="exportBackupJSON()" class="flex-1 py-2.5 px-3 rounded-xl bg-surface border border-border text-xs font-semibold text-white active:scale-95">
+          ↓ Xuất Backup (.JSON)
+        </button>
+        <label class="flex-1 py-2.5 px-3 rounded-xl bg-surface border border-border text-xs font-semibold text-gray-200 text-center cursor-pointer active:scale-95">
+          ↑ Nhập Backup
+          <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+        </label>
+      </div>
+    </div>
+  </main>
+
+  <!-- BOTTOM NAVIGATION (MAIN) -->
+  <nav id="main-bottom-nav" class="fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur-md border-t border-border flex items-center justify-around py-2 text-[11px]">
+    <button onclick="switchMainTab('library')" id="nav-library" class="flex flex-col items-center gap-1 text-indigo-400 font-semibold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      <span>Thư viện</span>
+    </button>
+    <button onclick="switchMainTab('bookmarks')" id="nav-bookmarks" class="flex flex-col items-center gap-1 text-gray-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+      <span>Dấu trang</span>
+    </button>
+    <button onclick="switchMainTab('backup')" id="nav-backup" class="flex flex-col items-center gap-1 text-gray-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+      <span>Cloud & Sao lưu</span>
+    </button>
+  </nav>
+
+  <!-- DRAWER: TOC -->
+  <div id="toc-drawer" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-surface border-t sm:border border-border w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[80vh] flex flex-col">
+      <div class="p-4 border-b border-border flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Mục lục chương</h3>
+        <button onclick="closeDrawer('toc-drawer')" class="text-gray-400 hover:text-white text-sm px-2">Đóng</button>
+      </div>
+      <div id="toc-list" class="p-2 overflow-y-auto divide-y divide-border/50"></div>
+    </div>
   </div>
-</section>
-<script>
-const $=s=>document.querySelector(s);
-const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const cfg=ls.get('cfg',{fs:19,t:'auto',serif:true});
-const apply=()=>{document.documentElement.dataset.t=cfg.t;const s=$('#page').style;s.fontSize=cfg.fs+'px';s.fontFamily=cfg.serif?'Georgia,"Noto Serif",serif':'system-ui,sans-serif';ls.set('cfg',cfg)};
 
-// IndexedDB: m = thông tin sách, f = file epub
-const dbp=new Promise((ok,no)=>{const r=indexedDB.open('epubreader',1);r.onupgradeneeded=()=>{r.result.createObjectStore('m',{keyPath:'id'});r.result.createObjectStore('f')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-const run=async(st,mode,fn)=>{const d=await dbp,t=d.transaction(st,mode),out=fn(...st.map(s=>t.objectStore(s)));return new Promise((ok,no)=>{t.oncomplete=()=>ok(out&&out.result);t.onerror=t.onabort=()=>no(t.error)})};
+  <!-- DRAWER: BOOKMARKS IN NOVEL -->
+  <div id="bookmark-drawer" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-surface border-t sm:border border-border w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[75vh] flex flex-col">
+      <div class="p-4 border-b border-border flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Dấu trang của truyện này</h3>
+        <button onclick="closeDrawer('bookmark-drawer')" class="text-gray-400 hover:text-white text-sm px-2">Đóng</button>
+      </div>
+      <div id="novel-bookmark-list" class="p-3 overflow-y-auto space-y-2"></div>
+    </div>
+  </div>
 
-// Đọc zip bằng DecompressionStream, không cần thư viện
-async function readZip(buf){
-  const dv=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();
-  let e=buf.byteLength-22;
-  while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
-  if(e<0)throw 0;
-  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};
-  for(let i=0;i<n;i++){
-    const nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
-    files[td.decode(u8.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),s:dv.getUint32(p+20,true),o:dv.getUint32(p+42,true)};
-    p+=46+nl+el+cl;
-  }
-  return{async get(name){
-    const f=files[name];if(!f)return null;
-    const o=f.o,st=o+30+dv.getUint16(o+26,true)+dv.getUint16(o+28,true),data=u8.subarray(st,st+f.s);
-    if(f.m===0)return data;
-    return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-  }};
-}
-const res=(base,h)=>{const p=new URL(h,'http://x/'+base).pathname.slice(1);try{return decodeURIComponent(p)}catch{return p}};
-const dirOf=p=>p.replace(/[^/]*$/,'');
-
-async function parse(z){
-  const txt=async n=>{const u=await z.get(n);return u?new TextDecoder().decode(u):''};
-  const X=s=>new DOMParser().parseFromString(s,'application/xml');
-  const opfPath=X(await txt('META-INF/container.xml')).querySelector('rootfile').getAttribute('full-path');
-  const opf=X(await txt(opfPath)),base=dirOf(opfPath),man={};
-  opf.querySelectorAll('manifest > item').forEach(i=>man[i.getAttribute('id')]={href:res(base,i.getAttribute('href')),type:i.getAttribute('media-type'),props:i.getAttribute('properties')||''});
-  const spine=[...opf.querySelectorAll('spine > itemref')].map(r=>man[r.getAttribute('idref')]).filter(Boolean).map(i=>i.href);
-  if(!spine.length)throw 0;
-  const titles={},items=Object.values(man),nav=items.find(i=>i.props.includes('nav')),ncx=items.find(i=>i.type==='application/x-dtbncx+xml');
-  try{
-    if(nav){new DOMParser().parseFromString(await txt(nav.href),'text/html').querySelectorAll('a[href]').forEach(a=>{const h=res(dirOf(nav.href),a.getAttribute('href'));titles[h]=titles[h]||a.textContent.trim().replace(/\s+/g,' ')})}
-    else if(ncx){X(await txt(ncx.href)).querySelectorAll('navPoint').forEach(p=>{const h=res(dirOf(ncx.href),p.querySelector('content').getAttribute('src'));titles[h]=titles[h]||p.querySelector('text').textContent.trim()})}
-  }catch{}
-  const t=opf.getElementsByTagNameNS('*','title')[0];
-  return{z,spine,titles,title:t?t.textContent.trim():''};
-}
-
-let bk,cur=0,urls=[],timer,parts=[],part=0;
-const save=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!bk||!bk.id)return;const c=$('#c');ls.set('p'+bk.id,{i:cur,k:part,f:c.scrollTop/Math.max(1,c.scrollHeight-c.clientHeight)})},300)};
-function renderPart(k,frac=0){
-  part=Math.min(Math.max(k,0),parts.length-1);
-  $('#page').replaceChildren(...parts[part]);
-  $('#pos').textContent=(cur+1)+' / '+bk.spine.length+(parts.length>1?'  (phần '+(part+1)+'/'+parts.length+')':'');
-  const c=$('#c');c.scrollTop=frac*Math.max(0,c.scrollHeight-c.clientHeight);
-  save();
-}
-$('#c').onscroll=save;
-
-const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml'};
-async function show(i,frac=0,k=0){
-  if(i<0||i>=bk.spine.length)return;
-  cur=i;
-  const path=bk.spine[i],dir=dirOf(path),raw=await bk.z.get(path);
-  const d=new DOMParser().parseFromString(raw?new TextDecoder().decode(raw):'','text/html');
-  d.querySelectorAll('script,style,link,iframe,object,embed').forEach(x=>x.remove());
-  d.querySelectorAll('*').forEach(x=>{x.removeAttribute('style');[...x.attributes].forEach(a=>{if(/^on/i.test(a.name))x.removeAttribute(a.name)})});
-  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
-  await Promise.all([...d.querySelectorAll('img,image')].map(async el=>{
-    const h=el.getAttribute('src')||el.getAttribute('xlink:href')||el.getAttribute('href');
-    if(!h||/^(data:|https?:)/i.test(h))return;
-    const n=res(dir,h),u=await bk.z.get(n);if(!u)return;
-    const url=URL.createObjectURL(new Blob([u],{type:MIME[n.split('.').pop().toLowerCase()]||''}));urls.push(url);
-    if(el.tagName.toLowerCase()==='image'){const im=d.createElement('img');im.src=url;(el.closest('svg')||el).replaceWith(im)}else el.src=url;
-  }));
-  let root=d.body;
-  while(root.children.length===1&&root.firstElementChild.children.length>1)root=root.firstElementChild;
-  parts=[];let cu=[],n=0;
-  for(const x of [...root.childNodes]){
-    if(x.nodeType===3&&!x.textContent.trim())continue;
-    cu.push(x);n+=Math.max(200,(x.textContent||'').length);
-    if(n>12000){parts.push(cu);cu=[];n=0}
-  }
-  if(cu.length||!parts.length)parts.push(cu);
-  [...$('#tl').querySelectorAll('button')].forEach((b,j)=>b.classList.toggle('on',j===i));
-  renderPart(k,frac);
-}
-async function launch(file,id){
-  bk=await parse(await readZip(await file.arrayBuffer()));bk.id=id;
-  $('#ttl').textContent=bk.title;
-  $('#tl').replaceChildren();
-  bk.spine.forEach((p,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.textContent=bk.titles[p]||'Phần '+(i+1);b.onclick=()=>{$('#toc').hidden=true;show(i)};li.append(b);$('#tl').append(li)});
-  $('#lib').hidden=true;$('#rd').hidden=false;$('#toc').hidden=$('#set').hidden=true;
-  const p=(id&&ls.get('p'+id,null))||{i:0,f:0};
-  await show(p.i<bk.spine.length?p.i:0,p.f,p.k||0);
-}
-async function openBook(id){
-  try{await launch(await run(['f'],'readonly',s=>s.get(id)),id)}
-  catch{alert('Không mở được truyện này. Hãy thử xoá rồi thêm lại file epub.')}
-}
-async function showLib(){
-  $('#rd').hidden=true;$('#lib').hidden=false;
-  let bs=[];try{bs=await run(['m'],'readonly',m=>m.getAll())}catch{}
-  bs.sort((a,b)=>b.id<a.id?-1:1);
-  $('#empty').hidden=bs.length>0;
-  $('#list').replaceChildren();
-  bs.forEach(b=>{
-    const li=document.createElement('li'),o=document.createElement('button'),x=document.createElement('button');
-    o.className='bk';o.textContent=b.title;o.onclick=()=>openBook(b.id);
-    x.textContent='Xoá';x.onclick=async()=>{if(confirm('Xoá “'+b.title+'” khỏi thư viện?')){await run(['m','f'],'readwrite',(m,f)=>{m.delete(b.id);f.delete(b.id)});localStorage.removeItem('p'+b.id);showLib()}};
-    li.append(o,x);$('#list').append(li);
-  });
-}
-$('#file').onchange=async e=>{
-  const fs=[...e.target.files];e.target.value='';let last=null;
-  for(const f of fs){
-    try{
-      const b=await parse(await readZip(await f.arrayBuffer()));
-      const id=Date.now()+Math.random().toString(36).slice(2,6);
-      try{await run(['m','f'],'readwrite',(m,s)=>{m.put({id,title:b.title||f.name.replace(/\.epub$/i,'')});s.put(f,id)});last=id}
-      catch{if(fs.length===1){await launch(f,null);return}}
-    }catch{alert('Không đọc được file: '+f.name)}
-  }
-  if(fs.length===1&&last)openBook(last);else showLib();
-};
-
-$('#back').onclick=()=>{save();showLib()};
-$('#prev').onclick=()=>part>0?renderPart(part-1):show(cur-1);
-$('#next').onclick=()=>part<parts.length-1?renderPart(part+1):show(cur+1);
-$('#tocb').onclick=()=>{$('#set').hidden=true;$('#toc').hidden=!$('#toc').hidden;const on=$('#tl .on');if(on&&!$('#toc').hidden)on.scrollIntoView({block:'center'})};
-$('#setb').onclick=()=>{$('#toc').hidden=true;$('#set').hidden=!$('#set').hidden};
-$('#fm').onclick=()=>{cfg.fs=Math.max(12,cfg.fs-1);apply()};
-$('#fp').onclick=()=>{cfg.fs=Math.min(34,cfg.fs+1);apply()};
-$('#sf').onclick=()=>{cfg.serif=true;apply()};
-$('#ns').onclick=()=>{cfg.serif=false;apply()};
-document.querySelectorAll('button[data-th]').forEach(b=>b.onclick=()=>{cfg.t=b.dataset.th;apply()});
-$('#page').onclick=e=>{
-  const a=e.target.closest('a');if(!a)return;e.preventDefault();
-  const h=a.getAttribute('href')||'';if(!h||/^[a-z][a-z0-9+.-]*:/i.test(h))return;
-  const j=bk.spine.indexOf(res(dirOf(bk.spine[cur]),h)),f=h.split('#')[1];
-  if(j===cur&&f){const t=document.getElementById(decodeURIComponent(f));if(t)t.scrollIntoView();return}
-  if(j>=0)show(j);
-};
-apply();showLib();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script>
-</body></html>
+  <!-- DRAWER: SEARCH IN NOVEL -->
+  <div id="search-drawer" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-surface border-t sm:border border-border w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[80vh] flex flex-col">
+      <div class="p-4 border-b border-border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Tìm kiếm trong truyện</h3>
+          <button onclick="closeDrawer('search-drawer')" class="text-gray-400 hover:text-white text-sm px-2">Đóng</button>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="novel-search-input" placeholder="Nhập từ khóa, tên nhân vật..." class="flex-1 bg-oled border border-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') searchInNovel()" />
+          <button onclick="searchInNovel()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white">Tìm</button>
+        </div>
+      </div>
+      <div id="novel-search-results" class="p-3 overflow-y-auto space-y-2 text-xs text-gray-400">Nhập từ khóa để tìm xuyên suốt các chương.</div>
+    </div>
